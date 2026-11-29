@@ -50,3 +50,13 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .theme-light .station-filter-toolbar input,.theme-light .station-filter-toolbar select { background: #f7f9fc; color: var(--text); }
 @media (max-width: 760px) { .station-filter-toolbar { grid-template-columns: 1fr; }.station-result-count { padding: 0; }.analytics-actions { width: 100%; }.stream-status { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { .theme-dark,.theme-light,.theme-dark *,.theme-light * { transition-duration: .01ms !important; } }
+
+.dashboard-date input {
+  color: inherit;
+  background: transparent;
+  color-scheme: light;
+}
+
+.theme-dark .dashboard-date input {
+  color-scheme: dark;
+}

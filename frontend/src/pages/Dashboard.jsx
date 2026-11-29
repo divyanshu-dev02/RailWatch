@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import Navbar from '../components/Navbar';
 import SearchBar from '../components/SearchBar';
 import ResultCard from '../components/ResultCard';
+import TrainStatus from '../components/TrainStatus';
 import { addDaysToDateString, getLocalDateString } from '../utils/date';
 const CongestionChart = lazy(() => import('../components/CongestionChart'));
 import {
@@ -14,13 +15,12 @@ import {
   getStationHistory,
 } from '../services/api';
 
-const DEFAULT_DATE = getLocalDateString();
 const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 const emptyDashboard = { totalPassengers: 0, lowStations: 0, mediumStations: 0, highStations: 0, stations: [], trend: [], lastUpdated: null };
 
 const Dashboard = () => {
   const [darkMode, setDarkMode] = useState(true);
-  const [date, setDate] = useState(DEFAULT_DATE);
+  const [date, setDate] = useState(getLocalDateString);
   const [dashboard, setDashboard] = useState(emptyDashboard);
   const [resultData, setResultData] = useState(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
@@ -85,8 +85,9 @@ const Dashboard = () => {
           if (update.journeyDate !== date) return;
           setDashboard((current) => {
             const previous = current.stations.find((station) => station.stationId === update.stationId);
+            if (!previous) return current;
             const stations = current.stations.map((station) => station.stationId === update.stationId ? update : station);
-            const totalPassengers = current.totalPassengers + update.totalPassengers - (previous?.totalPassengers || 0);
+            const totalPassengers = current.totalPassengers + update.totalPassengers - previous.totalPassengers;
             return {
               ...current,
               stations,
@@ -123,8 +124,20 @@ const Dashboard = () => {
     }
   };
 
-  const handleStationSearch = async (stationId, selectedDate) => {
+  const changeDashboardDate = (selectedDate) => {
+    if (!selectedDate || selectedDate === date) return;
+    requestRef.current?.abort();
+    setDashboard(emptyDashboard);
+    setDashboardLoading(true);
     setDate(selectedDate);
+    setSelectedStationId(null);
+    setStationHistory([]);
+    setResultData(null);
+    setError(null);
+  };
+
+  const handleStationSearch = async (stationId, selectedDate) => {
+    changeDashboardDate(selectedDate);
     setSelectedStationId(stationId);
     setSearchLoading(true);
     setStationHistoryLoading(true);
@@ -221,8 +234,16 @@ const Dashboard = () => {
 
         <section aria-labelledby="overview-heading" className="mb-10">
           <div className="section-heading">
-            <div><p className="eyebrow">Network overview</p><h2 id="overview-heading">Today at a glance</h2></div>
-            <span className="date-chip">Data date · {date}</span>
+            <div><p className="eyebrow">Network overview</p><h2 id="overview-heading">{date === getLocalDateString() ? 'Today at a glance' : 'Network at a glance'}</h2></div>
+            <label className="date-chip dashboard-date">
+              Data date
+              <input
+                type="date"
+                value={date}
+                onChange={(event) => changeDashboardDate(event.target.value)}
+                disabled={searchLoading || stationHistoryLoading}
+              />
+            </label>
           </div>
           <div className="kpi-grid">
             <Kpi label="Passengers tracked" value={dashboard.totalPassengers} tone="indigo" hint="Across monitored stations" />
@@ -233,11 +254,13 @@ const Dashboard = () => {
         </section>
 
         <section aria-labelledby="search-heading" className="mb-10">
-          <div className="section-heading compact"><div><p className="eyebrow">Explore the network</p><h2 id="search-heading">Find a station or PNR</h2></div></div>
+          <div className="section-heading compact"><div><p className="eyebrow">Explore the network</p><h2 id="search-heading">Search RailWatch</h2></div></div>
           <SearchBar onSearchPnr={handlePnrSearch} onSearchStation={handleStationSearch} loading={searchLoading} />
           {error && <div className="alert alert-error" role="alert"><strong>Something went wrong.</strong><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="Dismiss error">Dismiss</button></div>}
           {resultData && <ResultCard data={resultData} />}
         </section>
+
+        {import.meta.env.VITE_RAILCORE_ENABLED === 'true' && <TrainStatus />}
 
         <section id="analytics" aria-labelledby="analytics-heading" className="scroll-mt-24">
           <div className="section-heading"><div><p className="eyebrow">Live analytics</p><h2 id="analytics-heading">Congestion pulse</h2></div>{dashboard.lastUpdated && <span className="muted">Updated {new Date(dashboard.lastUpdated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}</div>
@@ -265,6 +288,6 @@ const Dashboard = () => {
 
 const Kpi = ({ label, value, tone, hint }) => <article className={`kpi-card kpi-${tone}`}><div className="kpi-label"><span className="kpi-indicator" aria-hidden="true" />{label}</div><strong>{Number(value || 0).toLocaleString()}</strong><small>{hint}</small><span className="kpi-line" aria-hidden="true" /></article>;
 const DashboardSkeleton = () => <div className="chart-grid" aria-label="Loading analytics" role="status"><div className="chart-skeleton skeleton" /><div className="chart-skeleton skeleton" /></div>;
-const EmptyState = ({ onRetry }) => <div className="empty-state"><div className="empty-icon" aria-hidden="true">◌</div><h3>No station data yet</h3><p>We couldn’t find live data for this date. Try again or choose another date.</p><button className="secondary-button" type="button" onClick={onRetry}>Retry loading</button></div>;
+const EmptyState = ({ onRetry }) => <div className="empty-state"><div className="empty-icon" aria-hidden="true">◌</div><h3>No station data yet</h3><p>No station data is available for this date. Try again or choose another date.</p><button className="secondary-button" type="button" onClick={onRetry}>Retry loading</button></div>;
 
 export default Dashboard;
