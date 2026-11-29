@@ -9,10 +9,10 @@ export const getStations = async (options = {}) => (await API.get('/api/stations
 export const getTrains = async () => (await API.get('/api/trains')).data;
 export const getDashboard = async (date, options = {}) =>
   (await API.get('/api/dashboard', { ...options, params: { date } })).data;
-export const getCongestionByStationAndDate = async (stationId, date) =>
-  (await API.get(`/api/stations/${stationId}/congestion`, { params: { date } })).data;
-export const getStationHistory = async (stationId, from, to) =>
-  (await API.get(`/api/stations/${stationId}/history`, { params: { from, to } })).data;
+export const getCongestionByStationAndDate = async (stationId, date, options = {}) =>
+  (await API.get(`/api/stations/${stationId}/congestion`, { ...options, params: { date } })).data;
+export const getStationHistory = async (stationId, from, to, options = {}) =>
+  (await API.get(`/api/stations/${stationId}/history`, { ...options, params: { from, to } })).data;
 export const getDemoTick = async () => (await API.post('/api/demo/tick')).data;
 export const getStreamUrl = () => `${API_BASE_URL}/api/congestion/stream`;
 export const getApiErrorMessage = (error, fallback) =>

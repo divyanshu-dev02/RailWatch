@@ -34,6 +34,9 @@ const Dashboard = () => {
   const [stationHistory, setStationHistory] = useState([]);
   const [stationHistoryLoading, setStationHistoryLoading] = useState(false);
   const requestRef = useRef(null);
+  const stationRequestRef = useRef(null);
+
+  useEffect(() => () => stationRequestRef.current?.abort(), []);
 
   const loadDashboard = useCallback(async () => {
     requestRef.current?.abort();
@@ -129,6 +132,7 @@ const Dashboard = () => {
   const changeDashboardDate = (selectedDate) => {
     if (!selectedDate || selectedDate === date) return;
     requestRef.current?.abort();
+    stationRequestRef.current?.abort();
     setDashboard(emptyDashboard);
     setDashboardLoading(true);
     setDate(selectedDate);
@@ -138,41 +142,39 @@ const Dashboard = () => {
     setError(null);
   };
 
-  const handleStationSearch = async (stationId, selectedDate) => {
+  const handleStationSearch = (stationId, selectedDate) => {
     changeDashboardDate(selectedDate);
+    void loadStation(stationId, selectedDate, true);
+  };
+
+  const loadStation = async (stationId, selectedDate, includeResult = false) => {
+    stationRequestRef.current?.abort();
+    const controller = new AbortController();
+    stationRequestRef.current = controller;
+    const options = { signal: controller.signal };
     setSelectedStationId(stationId);
-    setSearchLoading(true);
     setStationHistoryLoading(true);
+    setSearchLoading(includeResult);
     setError(null);
+    if (includeResult) setResultData(null);
     try {
       const from = addDaysToDateString(selectedDate, -6);
-      const [stationResult, history] = await Promise.all([
-        getCongestionByStationAndDate(stationId, selectedDate),
-        getStationHistory(stationId, from, selectedDate),
+      const [history, result] = await Promise.all([
+        getStationHistory(stationId, from, selectedDate, options),
+        includeResult ? getCongestionByStationAndDate(stationId, selectedDate, options) : null,
       ]);
-      setResultData(stationResult);
+      if (controller.signal.aborted) return;
       setStationHistory(history);
+      if (includeResult) setResultData(result);
     } catch (err) {
-      setResultData(null);
+      if (controller.signal.aborted) return;
       setStationHistory([]);
       setError(getApiErrorMessage(err, 'Unable to load the selected station data.'));
     } finally {
-      setSearchLoading(false);
-      setStationHistoryLoading(false);
-    }
-  };
-
-  const handleSelectStation = async (stationId) => {
-    setSelectedStationId(stationId);
-    setStationHistoryLoading(true);
-    try {
-      const from = addDaysToDateString(date, -6);
-      setStationHistory(await getStationHistory(stationId, from, date));
-    } catch (err) {
-      setStationHistory([]);
-      setError(getApiErrorMessage(err, 'Unable to load station history.'));
-    } finally {
-      setStationHistoryLoading(false);
+      if (!controller.signal.aborted) {
+        setSearchLoading(false);
+        setStationHistoryLoading(false);
+      }
     }
   };
 
@@ -203,7 +205,7 @@ const Dashboard = () => {
 
   const chartData = useMemo(() => (dashboard.stations || []).map((station) => ({
     stationId: station.stationId,
-    name: station.stationName.replace(' Railway Station', '').replace(' Junction', ' Jn'),
+    name: station.stationName,
     city: station.city,
     passengers: station.totalPassengers,
     capacity: station.stationCapacity,
@@ -278,7 +280,7 @@ const Dashboard = () => {
               <button type="button" className="export-button" onClick={exportCsv} disabled={!hasData}>Export CSV</button>
             </div>
           </div>
-          {dashboardLoading && !hasData ? <DashboardSkeleton /> : hasData ? <Suspense fallback={<DashboardSkeleton />}><CongestionChart darkMode={darkMode} chartData={chartData} trendData={dashboard.trend} stationHistory={stationHistoryLoading ? [] : stationHistory} selectedStationId={selectedStationId} onSelectStation={handleSelectStation} /></Suspense> : <EmptyState onRetry={loadDashboard} />}
+          {dashboardLoading && !hasData ? <DashboardSkeleton /> : hasData ? <Suspense fallback={<DashboardSkeleton />}><CongestionChart date={date} chartData={chartData} trendData={dashboard.trend} stationHistory={stationHistory} stationHistoryLoading={stationHistoryLoading} selectedStationId={selectedStationId} onSelectStation={(stationId) => void loadStation(stationId, date)} /></Suspense> : <EmptyState onRetry={loadDashboard} />}
         </section>
         {demoMode && <button className="demo-button" type="button" onClick={handleDemoTick} disabled={demoLoading}>{demoLoading ? 'Simulating…' : 'Simulate update'}</button>}
       </main>
