@@ -210,7 +210,7 @@ const Dashboard = () => {
               <span className={`status-dot ${streamStatus === 'connected' ? 'status-dot-live' : ''}`} aria-hidden="true" />
               {streamStatus === 'connected' ? 'Live stream connected' : streamStatus === 'connecting' ? 'Connecting to live stream' : 'Live stream reconnecting'}
             </div>
-            <span className="hero-date">Operational view · {date}</span>
+            <span className="hero-date">{import.meta.env.VITE_SAMPLE_DATA === 'true' ? 'Sample data' : 'Operational view'} · {date}</span>
           </div>
           <div className="hero-copy-block">
             <p className="eyebrow">Railway intelligence platform</p>

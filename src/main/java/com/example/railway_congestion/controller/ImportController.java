@@ -5,12 +5,14 @@ import com.example.railway_congestion.model.ImportRun;
 import com.example.railway_congestion.repository.ImportRunRepository;
 import com.example.railway_congestion.service.ImportService;
 import jakarta.validation.constraints.Pattern;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
+@Profile("!vercel-demo")
 @RequestMapping("/api/imports")
 public class ImportController {
     private final ImportService importService;

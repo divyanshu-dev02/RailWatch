@@ -1,5 +1,18 @@
 # Deploy RailWatch
 
+## Public demo on Vercel
+
+Import the repository into Vercel with the repository root as the project root.
+`Dockerfile.vercel` builds the Vite frontend into the Spring Boot JAR and serves
+the dashboard and API on the same domain. Check `/actuator/health` and
+`/api/stations` on the production URL after deployment.
+
+The demo initializes an in-memory database with sample data on each container
+start. PNR lookup, CSV imports, and the demo mutation endpoint are disabled.
+Use the MySQL deployment below when you need persistent storage.
+
+## Deploy with persistent storage
+
 These steps deploy the current app as a public demo using Railway for the Spring Boot API and MySQL, and Vercel for the React/Vite frontend. They do not make RailWatch ready for live railway operations: the current Flyway migrations include synthetic sample data, and no live railway data provider is configured.
 
 ## 1. Deploy the API and database on Railway
