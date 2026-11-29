@@ -29,7 +29,7 @@ public class CorsConfig {
                                 })
                                 .toArray(String[]::new))
                         .allowedMethods("GET", "POST", "OPTIONS")
-                        .allowedHeaders("Accept", "Content-Type", "X-Request-Id")
+                        .allowedHeaders("Accept", "Content-Type", "X-Request-Id", "X-RailWatch-Device")
                         .exposedHeaders("X-Request-Id")
                         .allowCredentials(false)
                         .maxAge(3600);

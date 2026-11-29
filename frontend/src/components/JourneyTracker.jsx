@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import JourneyHistory from './JourneyHistory';
+import { useJourneyHistory } from '../hooks/useJourneyHistory';
 import API, { getApiErrorMessage } from '../services/api';
 import { canTrack, cancelled, delayText, journeyNotices, journeyTime, platformForAlert, runKey, timing } from '../utils/journey';
 
@@ -21,6 +23,14 @@ function readSaved() {
   }
 }
 
+function observation(code, train, fetchedAt) {
+  return {
+    trainNumber: train.train_number, stationCode: code, runDate: train.start_date, observedAt: fetchedAt,
+    delayMinutes: timing(train, 'departure').delay, platform: platformForAlert(train),
+    status: cancelled(train) ? 'CANCELLED' : train.status,
+  };
+}
+
 function TimingDetails({ train, direction }) {
   const { scheduled, expected, delay } = timing(train, direction);
   return <span className="journey-timing">
@@ -32,6 +42,8 @@ function TimingDetails({ train, direction }) {
 }
 
 export default function JourneyTracker() {
+  const history = useJourneyHistory();
+  const { save: saveHistory } = history;
   const [now, setNow] = useState(Date.now);
   const [code, setCode] = useState('');
   const [board, setBoard] = useState(null);
@@ -101,6 +113,7 @@ export default function JourneyTracker() {
       latest: { train, fetchedAt: board.fetchedAt, platform: platformForAlert(train), delay: timing(train, 'departure').delay },
     }]);
     setJourneyMessage(`Saved ${trainName(train)} from ${board.stationCode}.`);
+    void saveHistory([observation(board.stationCode, train, board.fetchedAt)]);
   }
 
   const refreshJourneys = useCallback(async (journeys, automatic = false) => {
@@ -119,12 +132,14 @@ export default function JourneyTracker() {
       if (responses.some((response) => response.status === 'rejected' && response.reason.response?.status === 429)) break;
     }
     const updates = new Map();
+    const observations = [];
     for (const journey of candidates) {
       const response = responses[stationCodes.indexOf(journey.code)];
       if (response?.status !== 'fulfilled') continue;
       const snapshot = response.value;
       const train = snapshot.trains.find((row) => runKey(journey.code, row) === journey.key);
       if (!train) continue;
+      observations.push(observation(journey.code, train, snapshot.fetchedAt));
       const nextPlatform = platformForAlert(train);
       const nextDelay = timing(train, 'departure').delay;
       const previous = journey.latest && Date.now() - Date.parse(journey.latest.fetchedAt) < 86_400_000
@@ -153,9 +168,10 @@ export default function JourneyTracker() {
       setJourneyMessage(updates.size === candidates.length
         ? 'Journey status updated.' : 'Some runs are outside the station board or no longer listed.');
     }
+    void saveHistory(observations);
     refreshing.current = false;
     setRefreshBusy(false);
-  }, [alertsEnabled, desktopEnabled, fetchBoard]);
+  }, [alertsEnabled, desktopEnabled, fetchBoard, saveHistory]);
 
   useEffect(() => {
     if (!alertsEnabled || !saved.some((journey) => canTrack(journey, Date.now()))) return;
@@ -246,5 +262,6 @@ export default function JourneyTracker() {
       </ul>
       <p className="form-hint">Data from <a href="https://railcore.tech">RailCore</a>. Confirm last-minute changes on the station display.</p>
     </section>
+    <JourneyHistory {...history} />
   </>;
 }
