@@ -23,7 +23,15 @@ const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 const emptyDashboard = { totalPassengers: 0, lowStations: 0, mediumStations: 0, highStations: 0, stations: [], trend: [], lastUpdated: null };
 
 const Dashboard = () => {
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(() => {
+    try { return localStorage.getItem('railwatch.theme') !== 'light'; }
+    catch { return true; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('railwatch.theme', darkMode ? 'dark' : 'light'); }
+    catch { /* Keep the selected theme for this session. */ }
+  }, [darkMode]);
   const [date, setDate] = useState(getLocalDateString);
   const [dashboard, setDashboard] = useState(emptyDashboard);
   const [resultData, setResultData] = useState(null);
@@ -221,20 +229,24 @@ const Dashboard = () => {
     <div className={`${darkMode ? 'theme-dark' : 'theme-light'} min-h-screen overflow-x-hidden`}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <Navbar darkMode={darkMode} setDarkMode={setDarkMode} trainStatusEnabled={trainStatusEnabled} />
-      <main id="main-content" className="dashboard-main">
+      <main id="main-content" className="dashboard-main" tabIndex={-1}>
         <header className="workspace-header">
-          <div>
-            <p className="eyebrow">Rail network dashboard</p>
-            <h1>Station congestion</h1>
-            <p className="workspace-description">Explore station crowding, compare recent trends, and check train running status.</p>
+          <div className="workspace-intro">
+            <div className="workspace-meta">
+              {sampleData && <span className="sample-label">Sample crowding data</span>}
+              <span className="status-pill" role="status">
+                <span className={`status-dot ${streamStatus === 'connected' ? 'status-dot-live' : ''}`} aria-hidden="true" />
+                {streamStatus === 'connected' ? 'Dashboard connected' : streamStatus === 'connecting' ? 'Connecting dashboard' : 'Reconnecting dashboard'}
+              </span>
+            </div>
+            <h1>Rail network overview</h1>
+            <p className="workspace-description">Check station congestion, plan a departure, or review a saved journey.</p>
+            <div className="workspace-actions">
+              {trainStatusEnabled && <a className="primary-button" href="#station-board-heading">Open live station board</a>}
+              <a className="secondary-button" href="#search-heading">Find a station</a>
+            </div>
           </div>
-          <div className="workspace-meta">
-            {sampleData && <span className="sample-label">Sample crowding data</span>}
-            <span className="status-pill" role="status">
-              <span className={`status-dot ${streamStatus === 'connected' ? 'status-dot-live' : ''}`} aria-hidden="true" />
-              {streamStatus === 'connected' ? 'Dashboard stream connected' : streamStatus === 'connecting' ? 'Connecting dashboard stream' : 'Reconnecting dashboard stream'}
-            </span>
-          </div>
+          <CongestionSummary dashboard={dashboard} loading={dashboardLoading} />
         </header>
 
         <section aria-labelledby="overview-heading" className="dashboard-section">
@@ -251,10 +263,10 @@ const Dashboard = () => {
             </label>
           </div>
           <div className="kpi-grid">
-            <Kpi label="Passengers tracked" value={dashboard.totalPassengers} tone="indigo" hint="Across monitored stations" />
-            <Kpi label="Low congestion" value={dashboard.lowStations} tone="green" hint="Within normal range" />
-            <Kpi label="Medium congestion" value={dashboard.mediumStations} tone="amber" hint="Needs attention" />
-            <Kpi label="High congestion" value={dashboard.highStations} tone="red" hint="Immediate attention" />
+            <Kpi label="Booked passengers" value={dashboard.totalPassengers} tone="indigo" hint="Across monitored stations" />
+            <Kpi label="Low congestion" value={dashboard.lowStations} tone="green" hint="Stations in the low band" />
+            <Kpi label="Medium congestion" value={dashboard.mediumStations} tone="amber" hint="Stations in the medium band" />
+            <Kpi label="High congestion" value={dashboard.highStations} tone="red" hint="Stations in the high band" />
           </div>
         </section>
 
@@ -271,7 +283,7 @@ const Dashboard = () => {
         </div>
         {error && <div className="alert alert-error dashboard-feedback" role="alert"><strong>Something went wrong.</strong><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="Dismiss error">Dismiss</button></div>}
 
-        <Suspense fallback={<p className="trend-empty" role="status">Loading journey tools…</p>}>
+        <Suspense fallback={<p className="trend-empty" role="status">Loading travel tools…</p>}>
           {trainStatusEnabled && <JourneyTracker />}
           <StationComparison />
         </Suspense>
@@ -291,10 +303,33 @@ const Dashboard = () => {
         </section>
         {demoMode && <button className="demo-button" type="button" onClick={handleDemoTick} disabled={demoLoading}>{demoLoading ? 'Simulating…' : 'Simulate update'}</button>}
       </main>
-      <footer className="site-footer"><span>RailWatch</span></footer>
+      <footer className="dashboard-footer"><span>RailWatch</span><a href="#main-content">Back to top ↑</a></footer>
     </div>
   );
 };
+
+function CongestionSummary({ dashboard, loading }) {
+  const bands = [
+    { title: 'Low', value: dashboard.lowStations, tone: 'low' },
+    { title: 'Medium', value: dashboard.mediumStations, tone: 'medium' },
+    { title: 'High', value: dashboard.highStations, tone: 'high' },
+  ];
+  const total = bands.reduce((sum, band) => sum + band.value, 0);
+  return <aside className="congestion-summary" aria-label="Station congestion split">
+    <div className="congestion-summary-heading">
+      <span>Stations by congestion</span>
+      <strong>{loading && !total ? 'Loading…' : `${total} stations`}</strong>
+    </div>
+    <div className="congestion-summary-bar" aria-hidden="true">
+      {bands.filter(({ value }) => value > 0).map(({ tone, value }) =>
+        <span className={`band-${tone}`} key={tone} style={{ flexGrow: value }} />)}
+    </div>
+    <ul>{bands.map(({ title, tone, value }) => <li key={tone}>
+      <span className={`band-dot band-${tone}`} aria-hidden="true" />
+      {title} <strong>{loading && !total ? '–' : value}</strong>
+    </li>)}</ul>
+  </aside>;
+}
 
 const Kpi = ({ label, value, tone, hint }) => <article className={`kpi-card kpi-${tone}`}><div className="kpi-label"><span className="kpi-indicator" aria-hidden="true" />{label}</div><strong>{Number(value || 0).toLocaleString()}</strong><small>{hint}</small><span className="kpi-line" aria-hidden="true" /></article>;
 const DashboardSkeleton = () => <div className="chart-grid" aria-label="Loading analytics" role="status"><div className="chart-skeleton skeleton" /><div className="chart-skeleton skeleton" /></div>;
