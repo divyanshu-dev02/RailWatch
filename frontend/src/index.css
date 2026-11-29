@@ -466,8 +466,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 @media (max-width: 700px) {
   .workspace-header { min-height: 0; align-items: start; padding: 0; }
-  .workspace-art, .workspace-art img { position: relative; height: clamp(140px, 38vw, 214px); }
-  .workspace-art img { object-position: 68% 55%; }
+  .workspace-art { position: relative; display: block; width: 100%; height: clamp(140px, 38vw, 214px); }
+  .workspace-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-position: 68% 55%; }
   .workspace-art::after { background: linear-gradient(0deg, #171616, transparent 68%); }
   .workspace-intro { padding: 0 18px 22px; }
   .workspace-meta { margin-bottom: 10px; }
