@@ -10,7 +10,7 @@ RailWatch is a railway dashboard for checking train running status, exploring st
 - **View live arrivals and departures.** Enter a station code such as `NDLS` to see the board, including expected times and platforms when reported. Times use IST.
 - **Track a departure.** Save it from the station board and check for updates at your boarding station. Optional alerts check active journeys every five minutes while the page is open and visible.
 - **Review journey history.** Check recorded departure estimates, platform reports, and statuses. The summary averages reported delay values across recorded checks that include a delay.
-- **Explore congestion charts.** Rank stations by booked passengers or capacity use, review seven-day trends, and export the dashboard snapshot as CSV.
+- **Explore congestion charts.** Rank stations by booked passengers or capacity use, review seven-day trends, and export the dashboard snapshot as CSV. Daily rankings and congestion counts include stations with reservation records for the selected date. Days without records appear as gaps in the trend.
 - **Compare historical footfall.** Compare published 2022–23 figures for seven stations in Southern Railway’s Madurai Division.
 
 ## Data and storage

@@ -7,6 +7,7 @@ import com.example.railway_congestion.model.Reservation;
 
 import java.util.List;
 import com.example.railway_congestion.dto.TrendPoint;
+import com.example.railway_congestion.dto.StationPassengerTotal;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Integer> {
 
@@ -23,6 +24,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
            "WHERE r.train.stationId = :stationId AND r.journeyDate = :date")
     Integer getTotalPassengersByStationAndDate(@Param("stationId") int stationId,
                                                @Param("date") String date);
+
+    @Query("SELECT new com.example.railway_congestion.dto.StationPassengerTotal(r.train.stationId, SUM(r.reservedPassengers)) " +
+           "FROM Reservation r WHERE r.journeyDate = :date GROUP BY r.train.stationId")
+    List<StationPassengerTotal> getStationPassengerTotals(@Param("date") String date);
 
     @Query("SELECT new com.example.railway_congestion.dto.TrendPoint(r.journeyDate, SUM(r.reservedPassengers)) " +
            "FROM Reservation r WHERE r.journeyDate BETWEEN :fromDate AND :toDate " +
