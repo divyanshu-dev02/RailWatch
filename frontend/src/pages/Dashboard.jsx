@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from '../components/Navbar';
+import railwayPhoto from '../assets/rail-dusk.jpg';
+import railwayPhotoSmall from '../assets/rail-dusk-small.jpg';
 import SearchBar from '../components/SearchBar';
 import ResultCard from '../components/ResultCard';
 import TrainStatus from '../components/TrainStatus';
@@ -231,6 +233,10 @@ const Dashboard = () => {
       <Navbar darkMode={darkMode} setDarkMode={setDarkMode} trainStatusEnabled={trainStatusEnabled} />
       <main id="main-content" className="dashboard-main" tabIndex={-1}>
         <header className="workspace-header">
+          <picture className="workspace-art" aria-hidden="true">
+            <source media="(max-width: 700px)" srcSet={railwayPhotoSmall} />
+            <img src={railwayPhoto} alt="" width="1320" height="660" fetchPriority="high" />
+          </picture>
           <div className="workspace-intro">
             <div className="workspace-meta">
               {sampleData && <span className="sample-label">Sample crowding data</span>}
@@ -239,14 +245,13 @@ const Dashboard = () => {
                 {streamStatus === 'connected' ? 'Dashboard connected' : streamStatus === 'connecting' ? 'Connecting dashboard' : 'Reconnecting dashboard'}
               </span>
             </div>
-            <h1>Rail network overview</h1>
-            <p className="workspace-description">Check station congestion, plan a departure, or review a saved journey.</p>
+            <h1>Plan your rail journey</h1>
+            <p className="workspace-description">Check live train times, find your platform, and track your departure.</p>
             <div className="workspace-actions">
               {trainStatusEnabled && <a className="primary-button" href="#station-board-heading">Open live station board</a>}
               <a className="secondary-button" href="#search-heading">Find a station</a>
             </div>
           </div>
-          <CongestionSummary dashboard={dashboard} loading={dashboardLoading} />
         </header>
 
         <section aria-labelledby="overview-heading" className="dashboard-section">
@@ -268,6 +273,7 @@ const Dashboard = () => {
             <Kpi label="Medium congestion" value={dashboard.mediumStations} tone="amber" hint="Stations in the medium band" />
             <Kpi label="High congestion" value={dashboard.highStations} tone="red" hint="Stations in the high band" />
           </div>
+          <CongestionSummary dashboard={dashboard} loading={dashboardLoading} />
         </section>
 
         <div className={`lookup-grid ${trainStatusEnabled ? 'lookup-grid-split' : ''}`}>
