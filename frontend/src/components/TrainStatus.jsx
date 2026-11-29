@@ -23,8 +23,8 @@ export default function TrainStatus() {
   }
 
   return (
-    <section className="mb-10" aria-labelledby="train-status-heading">
-      <div className="section-heading"><h2 id="train-status-heading">Live train status</h2></div>
+    <section className="lookup-panel" aria-labelledby="train-status-heading">
+      <div className="lookup-heading"><h2 id="train-status-heading">Live train status</h2><p>Check delays and the last reported station.</p></div>
       <form className="search-card search-form" onSubmit={search}>
         <label htmlFor="live-train-number">Train number</label>
         <div className="form-row">
@@ -36,7 +36,7 @@ export default function TrainStatus() {
           </button>
         </div>
         {error && <p role="alert" className="field-error">{error}</p>}
-        {result && <div role="status">
+        {result && <div className="train-result" role="status">
           <strong>{result.train.train_name || result.train.train_number}</strong>
           <p>{result.train.status_text || 'Status unavailable'}</p>
           {result.train.current_station_name && <p>Last reported at {result.train.current_station_name}</p>}

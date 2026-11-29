@@ -15,6 +15,8 @@ import {
   getStationHistory,
 } from '../services/api';
 
+const trainStatusEnabled = import.meta.env.VITE_RAILCORE_ENABLED === 'true';
+const sampleData = import.meta.env.VITE_SAMPLE_DATA === 'true';
 const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 const emptyDashboard = { totalPassengers: 0, lowStations: 0, mediumStations: 0, highStations: 0, stations: [], trend: [], lastUpdated: null };
 
@@ -158,7 +160,6 @@ const Dashboard = () => {
       setSearchLoading(false);
       setStationHistoryLoading(false);
     }
-    document.getElementById('analytics')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSelectStation = async (stationId) => {
@@ -215,26 +216,26 @@ const Dashboard = () => {
   return (
     <div className={`${darkMode ? 'theme-dark' : 'theme-light'} min-h-screen overflow-x-hidden`}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <Navbar darkMode={darkMode} setDarkMode={setDarkMode} />
-      <main id="main-content" className="relative z-10 mx-auto max-w-7xl px-4 pb-16 pt-28 sm:px-6 lg:px-8">
-        <header className="hero-shell">
-          <div className="hero-topline">
-            <div className="status-pill" role="status" aria-live="polite">
-              <span className={`status-dot ${streamStatus === 'connected' ? 'status-dot-live' : ''}`} aria-hidden="true" />
-              {streamStatus === 'connected' ? 'Live stream connected' : streamStatus === 'connecting' ? 'Connecting to live stream' : 'Live stream reconnecting'}
-            </div>
-            <span className="hero-date">{import.meta.env.VITE_SAMPLE_DATA === 'true' ? 'Sample data' : 'Operational view'} · {date}</span>
+      <Navbar darkMode={darkMode} setDarkMode={setDarkMode} trainStatusEnabled={trainStatusEnabled} />
+      <main id="main-content" className="dashboard-main">
+        <header className="workspace-header">
+          <div>
+            <p className="eyebrow">Rail network dashboard</p>
+            <h1>Station congestion</h1>
+            <p className="workspace-description">Explore station crowding, compare recent trends, and check train running status.</p>
           </div>
-          <div className="hero-copy-block">
-            <p className="eyebrow">Railway intelligence platform</p>
-            <h1>See the station ahead.<br /><span>Move with confidence.</span></h1>
-            <p className="hero-copy">A clear, live view of passenger pressure across your network, built for faster operational decisions.</p>
+          <div className="workspace-meta">
+            {sampleData && <span className="sample-label">Sample crowding data</span>}
+            <span className="status-pill" role="status">
+              <span className={`status-dot ${streamStatus === 'connected' ? 'status-dot-live' : ''}`} aria-hidden="true" />
+              {streamStatus === 'connected' ? 'Dashboard stream connected' : streamStatus === 'connecting' ? 'Connecting dashboard stream' : 'Reconnecting dashboard stream'}
+            </span>
           </div>
         </header>
 
-        <section aria-labelledby="overview-heading" className="mb-10">
+        <section aria-labelledby="overview-heading" className="dashboard-section">
           <div className="section-heading">
-            <div><p className="eyebrow">Network overview</p><h2 id="overview-heading">{date === getLocalDateString() ? 'Today at a glance' : 'Network at a glance'}</h2></div>
+            <h2 id="overview-heading">Network overview</h2>
             <label className="date-chip dashboard-date">
               Data date
               <input
@@ -253,35 +254,35 @@ const Dashboard = () => {
           </div>
         </section>
 
-        <section aria-labelledby="search-heading" className="mb-10">
-          <div className="section-heading compact"><div><p className="eyebrow">Explore the network</p><h2 id="search-heading">Search RailWatch</h2></div></div>
-          <SearchBar onSearchPnr={handlePnrSearch} onSearchStation={handleStationSearch} loading={searchLoading} />
-          {error && <div className="alert alert-error" role="alert"><strong>Something went wrong.</strong><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="Dismiss error">Dismiss</button></div>}
-          {resultData && <ResultCard data={resultData} />}
-        </section>
-
-        {import.meta.env.VITE_RAILCORE_ENABLED === 'true' && <TrainStatus />}
+        <div className={`lookup-grid ${trainStatusEnabled ? 'lookup-grid-split' : ''}`}>
+          <section className="lookup-panel" aria-labelledby="search-heading">
+            <div className="lookup-heading">
+              <h2 id="search-heading">Station lookup</h2>
+              <p>Check crowding at a station on a selected date.</p>
+            </div>
+            <SearchBar onSearchPnr={handlePnrSearch} onSearchStation={handleStationSearch} loading={searchLoading} />
+            {resultData && <div className="lookup-result"><ResultCard data={resultData} /></div>}
+          </section>
+          {trainStatusEnabled && <TrainStatus />}
+        </div>
+        {error && <div className="alert alert-error dashboard-feedback" role="alert"><strong>Something went wrong.</strong><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="Dismiss error">Dismiss</button></div>}
 
         <section id="analytics" aria-labelledby="analytics-heading" className="scroll-mt-24">
-          <div className="section-heading"><div><p className="eyebrow">Live analytics</p><h2 id="analytics-heading">Congestion pulse</h2></div>{dashboard.lastUpdated && <span className="muted">Updated {new Date(dashboard.lastUpdated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}</div>
+          <div className="section-heading"><h2 id="analytics-heading">Congestion analytics</h2></div>
           <div className="analytics-toolbar">
             <div><span className={`freshness-dot ${dashboard.lastUpdated ? 'fresh' : ''}`} /> {dashboard.lastUpdated ? `Data refreshed ${new Date(dashboard.lastUpdated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Waiting for data'}</div>
             <div className="analytics-actions">
-              <span className={`stream-status stream-${streamStatus}`} role="status" aria-live="polite">
-                <span className="status-dot" aria-hidden="true" />
-                {streamStatus === 'connected' ? 'Live updates on' : streamStatus === 'connecting' ? 'Connecting…' : 'Retrying connection'}
-              </span>
               <button type="button" className="export-button" onClick={() => void loadDashboard()} disabled={dashboardLoading} aria-label="Refresh dashboard data">
                 {dashboardLoading ? 'Refreshing…' : 'Refresh'}
               </button>
-              <button type="button" className="export-button" onClick={exportCsv} disabled={!hasData}>Export all CSV ↗</button>
+              <button type="button" className="export-button" onClick={exportCsv} disabled={!hasData}>Export CSV</button>
             </div>
           </div>
           {dashboardLoading && !hasData ? <DashboardSkeleton /> : hasData ? <Suspense fallback={<DashboardSkeleton />}><CongestionChart darkMode={darkMode} chartData={chartData} trendData={dashboard.trend} stationHistory={stationHistoryLoading ? [] : stationHistory} selectedStationId={selectedStationId} onSelectStation={handleSelectStation} /></Suspense> : <EmptyState onRetry={loadDashboard} />}
         </section>
         {demoMode && <button className="demo-button" type="button" onClick={handleDemoTick} disabled={demoLoading}>{demoLoading ? 'Simulating…' : 'Simulate update'}</button>}
       </main>
-      <footer className="site-footer"><span>RailWatch</span><span>Passenger intelligence, made visible.</span></footer>
+      <footer className="site-footer"><span>RailWatch</span></footer>
     </div>
   );
 };
