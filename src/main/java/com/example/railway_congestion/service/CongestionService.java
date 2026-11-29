@@ -3,6 +3,7 @@ package com.example.railway_congestion.service;
 import com.example.railway_congestion.dto.CongestionResponse;
 import com.example.railway_congestion.dto.DashboardResponse;
 import com.example.railway_congestion.dto.StationSnapshot;
+import com.example.railway_congestion.dto.StationPassengerTotal;
 import com.example.railway_congestion.dto.TrendPoint;
 import com.example.railway_congestion.model.Reservation;
 import com.example.railway_congestion.model.Station;
@@ -17,6 +18,8 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
@@ -50,7 +53,11 @@ public class CongestionService {
     }
 
     public DashboardResponse getDashboard(String date) {
-        List<StationSnapshot> snapshots = stationRepository.findAll().stream().map(station -> snapshot(station, date)).toList();
+        Map<Integer, Long> totals = reservationRepository.getStationPassengerTotals(date).stream()
+                .collect(Collectors.toMap(StationPassengerTotal::stationId, StationPassengerTotal::totalPassengers));
+        List<StationSnapshot> snapshots = totals.isEmpty() ? List.of() : stationRepository.findAllById(totals.keySet()).stream()
+                .map(station -> stationSnapshot(station, Math.toIntExact(totals.get(station.getStationId())), date))
+                .toList();
         int total = snapshots.stream().mapToInt(StationSnapshot::totalPassengers).sum();
         int low = countLevel(snapshots, "LOW");
         int medium = countLevel(snapshots, "MEDIUM");

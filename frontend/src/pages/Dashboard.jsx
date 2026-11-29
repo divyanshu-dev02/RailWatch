@@ -226,6 +226,7 @@ const Dashboard = () => {
   })).sort((a, b) => b.passengers - a.passengers), [dashboard.stations]);
 
   const hasData = dashboard.stations.length > 0;
+  const hasAnalytics = hasData || dashboard.trend.length > 0;
 
   return (
     <div className={`${darkMode ? 'theme-dark' : 'theme-light'} min-h-screen overflow-x-hidden`}>
@@ -305,7 +306,7 @@ const Dashboard = () => {
               <button type="button" className="export-button" onClick={exportCsv} disabled={!hasData}>Export CSV</button>
             </div>
           </div>
-          {dashboardLoading && !hasData ? <DashboardSkeleton /> : hasData ? <Suspense fallback={<DashboardSkeleton />}><CongestionChart date={date} chartData={chartData} trendData={dashboard.trend} stationHistory={stationHistory} stationHistoryLoading={stationHistoryLoading} selectedStationId={selectedStationId} onSelectStation={(stationId) => void loadStation(stationId, date)} /></Suspense> : <EmptyState onRetry={loadDashboard} />}
+          {dashboardLoading && !hasAnalytics ? <DashboardSkeleton /> : hasAnalytics ? <Suspense fallback={<DashboardSkeleton />}><CongestionChart date={date} chartData={chartData} trendData={dashboard.trend} stationHistory={stationHistory} stationHistoryLoading={stationHistoryLoading} selectedStationId={selectedStationId} onSelectStation={(stationId) => void loadStation(stationId, date)} /></Suspense> : <EmptyState onRetry={loadDashboard} />}
         </section>
         {demoMode && <button className="demo-button" type="button" onClick={handleDemoTick} disabled={demoLoading}>{demoLoading ? 'Simulating…' : 'Simulate update'}</button>}
       </main>
@@ -339,6 +340,6 @@ function CongestionSummary({ dashboard, loading }) {
 
 const Kpi = ({ label, value, tone, hint }) => <article className={`kpi-card kpi-${tone}`}><div className="kpi-label"><span className="kpi-indicator" aria-hidden="true" />{label}</div><strong>{Number(value || 0).toLocaleString()}</strong><small>{hint}</small><span className="kpi-line" aria-hidden="true" /></article>;
 const DashboardSkeleton = () => <div className="chart-grid" aria-label="Loading analytics" role="status"><div className="chart-skeleton skeleton" /><div className="chart-skeleton skeleton" /></div>;
-const EmptyState = ({ onRetry }) => <div className="empty-state"><div className="empty-icon" aria-hidden="true">◌</div><h3>No station data yet</h3><p>No station data is available for this date. Try again or choose another date.</p><button className="secondary-button" type="button" onClick={onRetry}>Retry loading</button></div>;
+const EmptyState = ({ onRetry }) => <div className="empty-state"><div className="empty-icon" aria-hidden="true">◌</div><h3>No station data yet</h3><p>No reservation records are available for this date. Try again or choose another date.</p><button className="secondary-button" type="button" onClick={onRetry}>Retry loading</button></div>;
 
 export default Dashboard;

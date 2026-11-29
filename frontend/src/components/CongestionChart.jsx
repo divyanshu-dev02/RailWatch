@@ -120,7 +120,7 @@ export default function CongestionChart({
               <span className="ranking-fill" style={{ width: `${station[metric] / scale * 100}%` }} />
             </span>
           </button></li>)}
-        </ol> : <p className="trend-empty">No stations match these filters.</p>}
+        </ol> : <p className="trend-empty">{chartData.length ? 'No stations match these filters.' : 'No stations have reservation records for this date.'}</p>}
         <div className="ranking-footer">
           <span aria-live="polite">{visible.length} of {ranked.length} matching stations</span>
           {ranked.length > RANKING_LIMIT && <button type="button" onClick={() => setShowAll(!showAll)}>
