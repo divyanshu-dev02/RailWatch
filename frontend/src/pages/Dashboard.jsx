@@ -4,6 +4,8 @@ import SearchBar from '../components/SearchBar';
 import ResultCard from '../components/ResultCard';
 import TrainStatus from '../components/TrainStatus';
 import { addDaysToDateString, getLocalDateString } from '../utils/date';
+const JourneyTracker = lazy(() => import('../components/JourneyTracker'));
+const StationComparison = lazy(() => import('../components/StationComparison'));
 const CongestionChart = lazy(() => import('../components/CongestionChart'));
 import {
   getApiErrorMessage,
@@ -268,6 +270,11 @@ const Dashboard = () => {
           {trainStatusEnabled && <TrainStatus />}
         </div>
         {error && <div className="alert alert-error dashboard-feedback" role="alert"><strong>Something went wrong.</strong><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="Dismiss error">Dismiss</button></div>}
+
+        <Suspense fallback={<p className="trend-empty" role="status">Loading journey tools…</p>}>
+          {trainStatusEnabled && <JourneyTracker />}
+          <StationComparison />
+        </Suspense>
 
         <section id="analytics" aria-labelledby="analytics-heading" className="scroll-mt-24">
           <div className="section-heading"><h2 id="analytics-heading">Congestion analytics</h2></div>

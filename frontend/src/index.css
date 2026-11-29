@@ -286,3 +286,33 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .trend-date-intermediate { visibility: hidden; }
   .trend-graph { grid-template-columns: 2rem minmax(0, 1fr); }
 }
+
+.journey-panel .search-form { padding: 0; }
+.journey-panel .search-form .form-row { max-width: 500px; }
+.journey-panel .form-hint a { text-decoration: underline; text-underline-offset: 3px; }
+.board-toolbar, .journey-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.board-toolbar { justify-content: space-between; }
+.board-toolbar small, .journey-table small, .saved-journeys small { color: var(--muted); }
+.board-results { margin-top: 12px; }
+.board-scroll { overflow-x: auto; max-height: 480px; border: 1px solid var(--line); border-radius: 9px; }
+.journey-table { width: 100%; text-align: left; font-size: 13px; font-variant-numeric: tabular-nums; }
+.board-scroll .journey-table { min-width: 590px; }
+.journey-table th, .journey-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.journey-table thead th { background: var(--surface-2); color: var(--muted); }
+.board-scroll thead { position: sticky; top: 0; z-index: 1; }
+.journey-table tbody tr:last-child > * { border-bottom: 0; }
+.journey-table small, .journey-timing small, .saved-journeys small { display: block; margin-top: 3px; }
+.journey-actions label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.saved-journeys { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.saved-journeys > li { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.saved-timings { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 8px; font-size: 13px; }
+.saved-timings .journey-timing { display: block; }
+.journey-alerts { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 13px; }
+.comparison-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 570px; margin-bottom: 12px; }
+.comparison-table { table-layout: fixed; }
+.comparison-table th:first-child { width: 50%; }
+.comparison-table td, .comparison-table thead th:not(:first-child) { text-align: right; }
+@media (max-width: 520px) {
+  .comparison-controls { grid-template-columns: minmax(0, 1fr); }
+  .comparison-table th, .comparison-table td { padding-inline: 5px; overflow-wrap: anywhere; }
+}
